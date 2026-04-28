@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>感谢信阅读测验 | 互动闯关游戏</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none; /* 避免拖动文字影响体验，但不影响选择 */
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f7ff 0%, #e9eef5 100%);
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+        }
+
+        /* 主游戏卡片 */
+        .game-container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 48px;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        /* 头部进度区 */
+        .quiz-header {
+            background: #2c3e66;
+            padding: 20px 28px;
+            color: white;
+        }
+
+        .title-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.7rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        .score-area {
+            background: #ffcd7e;
+            padding: 6px 14px;
+            border-radius: 60px;
+            color: #2c3e66;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: inset 0 1px 1px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .progress {
+            margin-top: 16px;
+            background: #1f2c46;
+            border-radius: 40px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #ffb347;
+            border-radius: 40px;
+            transition: width 0.3s ease;
+        }
+
+        .question-counter {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            opacity: 0.85;
+            text-align: right;
+        }
+
+        /* 主体内容 */
+        .quiz-body {
+            padding: 28px 32px 36px;
+        }
+
+        .question-card {
+            animation: fadeSlide 0.35s ease;
+        }
+
+        @keyframes fadeSlide {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1e293b;
+            line-height: 1.3;
+            margin-bottom: 28px;
+            border-left: 5px solid #ffb347;
+            padding-left: 18px;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 32px;
+        }
+
+        .option {
+            background: #f9fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 60px;
+            padding: 14px 20px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1e293b;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option:hover {
+            background: #eef2ff;
+            border-color: #94a3b8;
+            transform: scale(0.99);
+        }
+
+        .prefix {
+            font-weight: 700;
+            background: #e9edf2;
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 30px;
+            color: #2c3e66;
+        }
+
+        .option.selected {
+            background: #d9e6ff;
+            border-color: #2c3e66;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.03);
+        }
+
+        .next-btn {
+            background: #2c3e66;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 14px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .next-btn:hover:not(:disabled) {
+            background: #1f2c4e;
+            transform: translateY(-2px);
+        }
+
+        .next-btn:disabled {
+            background: #b9c2d4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 结果面板样式 */
+        .result-panel {
+            animation: fadeSlide 0.4s ease;
+        }
+
+        .result-score {
+            background: #fef9e3;
+            border-radius: 32px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .final-score {
+            font-size: 2.3rem;
+            font-weight: 800;
+            color: #2c3e66;
+        }
+
+        .feedback {
+            font-size: 1rem;
+            margin-top: 8px;
+            color: #4b5563;
+        }
+
+        .mistakes-list {
+            background: #fff5f0;
+            border-radius: 28px;
+            padding: 6px 0;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .mistake-item {
+            padding: 16px 20px;
+            border-bottom: 1px solid #ffe0cc;
+        }
+
+        .mistake-question {
+            font-weight: 700;
+            color: #b91c1c;
+            margin-bottom: 8px;
+        }
+
+        .mistake-detail {
+            font-size: 0.9rem;
+            color: #374151;
+            background: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            margin-top: 6px;
+        }
+
+        .retry-btn {
+            background: #ffb347;
+            color: #2c3e66;
+            border: none;
+            width: 100%;
+            padding: 14px;
+            font-weight: bold;
+            border-radius: 60px;
+            font-size: 1rem;
+            margin-top: 24px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .retry-btn:hover {
+            background: #ffa01e;
+            transform: scale(0.98);
+        }
+
+        hr {
+            margin: 16px 0;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #94a3b8;
+            padding: 16px 28px 20px;
+            border-top: 1px solid #ecf3fa;
+        }
+
+        @media (max-width: 550px) {
+            .quiz-body {
+                padding: 20px 20px 28px;
+            }
+            .question-text {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container" id="quizApp">
+    <div class="quiz-header">
+        <div class="title-row">
+            <h1>📖 感谢信 · 阅读测验</h1>
+            <div class="score-area" id="liveScoreDisplay">⭐ 0 分</div>
+        </div>
+        <div class="progress">
+            <div class="progress-bar" id="progressBarFill"></div>
+        </div>
+        <div class="question-counter" id="counterText">第1 / 10题</div>
+    </div>
+    <div class="quiz-body" id="quizBody">
+        <!-- 动态渲染: 题目区域或者结果区域 -->
+    </div>
+    <footer>📚 根据 Kelly 写给 Thompson 老师的信作答 · 每题10分</footer>
+</div>
+
+<script>
+    // ----- 题库数据 （基于所给10个问题）-----
+    const QUIZ_DATA = [
+        {
+            text: "1. What is the main purpose of Kelly's letter?",
+            options: [
+                "A. To ask Mrs. Thompson for help with her science homework.",
+                "B. To express her thanks to Mrs. Thompson for her help and kindness.",
+                "C. To tell Mrs. Thompson that she is bad at science.",
+                "D. To share the story of her grandmother's death with Mrs. Thompson."
+            ],
+            correct: "B"
+        },
+        {
+            text: "2. Who is the receiver of Kelly's thank-you letter?",
+            options: [
+                "A. Her grandmother",
+                "B. Her teacher",
+                "C. Her classmate",
+                "D. The school principal"
+            ],
+            correct: "B"
+        },
+        {
+            text: "3. What subject did Kelly use to think was boring and difficult?",
+            options: [
+                "A. Math",
+                "B. English",
+                "C. Science",
+                "D. History"
+            ],
+            correct: "C"
+        },
+        {
+            text: "4. When did Mrs Thompson help Kelly with her feelings?",
+            options: [
+                "A. Before Kelly took her class",
+                "B. After Kelly's grandmother passed away",
+                "C. When Kelly did badly in exams",
+                "D. During the science class"
+            ],
+            correct: "B"
+        },
+        {
+            text: "5. Why did Kelly grow more confident in science?",
+            options: [
+                "A. She got high marks in every test.",
+                "B. Mrs Thompson made science lessons fun and encouraged her.",
+                "C. She no longer thought science was boring.",
+                "D. Her grandmother helped her with science homework."
+            ],
+            correct: "B"
+        },
+        {
+            text: "6. What did Mrs Thompson do to help Kelly after her grandmother passed away?",
+            options: [
+                "A. She gave her extra science lessons.",
+                "B. She sat with her during lunch and listened to her.",
+                "C. She bought her a gift to cheer her up.",
+                "D. She told other students to be kind to her."
+            ],
+            correct: "B"
+        },
+        {
+            text: "7. What does the underlined word \"that day\" refer to?",
+            options: [
+                "A. The day Kelly took her first science class",
+                "B. The day Mrs Thompson sat with Kelly during lunch",
+                "C. The day Kelly's grandmother passed away",
+                "D. The day Kelly became confident in science"
+            ],
+            correct: "B"
+        },
+        {
+            text: "8. What does the sentence \"I never liked science until I took your class\" mean?",
+            options: [
+                "A. Kelly started liking science because of Mrs Thompson's class.",
+                "B. Kelly still doesn't like science even after taking Mrs Thompson's class.",
+                "C. Kelly took Mrs Thompson's class because she liked science.",
+                "D. Kelly liked science before taking Mrs Thompson's class."
+            ],
+            correct: "A"
+        },
+        {
+            text: "9. Why does Kelly thank Mrs Thompson for being \"not only my teacher but also my friend\"?",
+            options: [
+                "A. Mrs Thompson is the best science teacher in the school.",
+                "B. Mrs Thompson taught her science and also cared about her feelings.",
+                "C. Mrs Thompson helped her make new friends in the class.",
+                "D. Mrs Thompson was her friend before she became her teacher."
+            ],
+            correct: "B"
+        },
+        {
+            text: "10. Which of the following can we infer from the letter?",
+            options: [
+                "A. Mrs Thompson was not busy at all and had a lot of free time.",
+                "B. Kelly felt much better after talking with Mrs Thompson.",
+                "C. Kelly's grandmother didn't care about her feelings.",
+                "D. Mrs Thompson only helped Kelly with her science studies."
+            ],
+            correct: "B"
+        }
+    ];
+
+    const TOTAL_QS = QUIZ_DATA.length;
+    const POINTS_PER = 10;
+
+    // 游戏状态
+    let currentIndex = 0;                // 当前第几题 (0-index)
+    let userAnswers = new Array(TOTAL_QS).fill(null);   // 存储每道题选择的选项字母 'A','B','C','D'
+    let gameFinished = false;
+
+    // DOM 元素
+    const quizBodyDiv = document.getElementById('quizBody');
+    const liveScoreSpan = document.getElementById('liveScoreDisplay');
+    const progressFill = document.getElementById('progressBarFill');
+    const counterSpan = document.getElementById('counterText');
+
+    // 辅助函数: 计算当前得分（基于已有答案）
+    function computeCurrentScore() {
+        let score = 0;
+        for (let i = 0; i < TOTAL_QS; i++) {
+            if (userAnswers[i] !== null && userAnswers[i] === QUIZ_DATA[i].correct) {
+                score += POINTS_PER;
+            }
+        }
+        return score;
+    }
+
+    // 更新顶部实时分数显示和进度条
+    function updateHeaderMeta() {
+        const currentScore = computeCurrentScore();
+        liveScoreSpan.innerHTML = `⭐ ${currentScore} 分`;
+        // 进度条按照已答题数量 (已答题数/总数)
+        const answeredCount = userAnswers.filter(a => a !== null).length;
+        const percent = (answeredCount / TOTAL_QS) * 100;
+        progressFill.style.width = `${percent}%`;
+        if (!gameFinished) {
+            counterSpan.innerText = `第${currentIndex+1} / ${TOTAL_QS}题`;
+        } else {
+            counterSpan.innerText = `已完成 · ${answeredCount}/${TOTAL_QS} 题`;
+        }
+    }
+
+    // 渲染当前题目 (只有在 gameFinished === false 并且 currentIndex 有效时)
+    function renderCurrentQuestion() {
+        if (gameFinished) return;
+        if (currentIndex >= TOTAL_QS) {
+            // 所有题目已经答完但还没显示结果? 理论上由next触发finish
+            finishGame();
+            return;
+        }
+
+        const q = QUIZ_DATA[currentIndex];
+        const selectedValue = userAnswers[currentIndex]; // 可能为null或字母
+
+        // 构建选项HTML
+        const optionsHtml = q.options.map(optText => {
+            // 提取选项前缀字母 A., B., C., D.  实际文本类似 "A. xxxx"
+            let prefixLetter = optText.charAt(0);
+            // 保证A/B/C/D
+            const isSelected = (selectedValue === prefixLetter);
+            const selectedClass = isSelected ? 'selected' : '';
+            return `
+                <div class="option ${selectedClass}" data-letter="${prefixLetter}">
+                    <span class="prefix">${prefixLetter}</span>
+                    <span>${optText.substring(2)}</span>
+                </div>
+            `;
+        }).join('');
+
+        const questionHtml = `
+            <div class="question-card">
+                <div class="question-text">${q.text}</div>
+                <div class="options-list" id="optionsContainer">
+                    ${optionsHtml}
+                </div>
+                <button class="next-btn" id="nextBtn">${currentIndex === TOTAL_QS-1 ? '✨ 完成测验 ✨' : '下一题 ➡'}</button>
+            </div>
+        `;
+
+        quizBodyDiv.innerHTML = questionHtml;
+
+        // 绑定选项点击事件
+        const optionDivs = document.querySelectorAll('.option');
+        optionDivs.forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                if (gameFinished) return;
+                const letter = opt.getAttribute('data-letter');
+                // 更新当前题目所选答案
+                userAnswers[currentIndex] = letter;
+                // 重新渲染当前题目以高亮所选 (同时保留其他状态)
+                renderCurrentQuestion();
+                updateHeaderMeta();
+            });
+        });
+
+        // 绑定下一题按钮
+        const nextBtn = document.getElementById('nextBtn');
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                if (gameFinished) return;
+                // 检查当前题目是否已经作答
+                if (userAnswers[currentIndex] === null) {
+                    // 给用户轻微提示，但无需alert太生硬，防误触
+                    const tempMsg = document.createElement('div');
+                    tempMsg.innerText = '⚠️ 请先回答当前问题再继续';
+                    tempMsg.style.position = 'fixed';
+                    tempMsg.style.bottom = '30px';
+                    tempMsg.style.left = '50%';
+                    tempMsg.style.transform = 'translateX(-50%)';
+                    tempMsg.style.backgroundColor = '#ffecb3';
+                    tempMsg.style.padding = '8px 18px';
+                    tempMsg.style.borderRadius = '60px';
+                    tempMsg.style.fontSize = '0.85rem';
+                    tempMsg.style.zIndex = '999';
+                    tempMsg.style.boxShadow = '0 4px 8px rgba(0,0,0,0.1)';
+                    document.body.appendChild(tempMsg);
+                    setTimeout(() => { tempMsg.remove(); }, 1500);
+                    return;
+                }
+                // 移动到下一题或完成
+                if (currentIndex + 1 < TOTAL_QS) {
+                    currentIndex++;
+                    renderCurrentQuestion();
+                    updateHeaderMeta();
+                } else {
+                    // 已经是最后一题并且点击完成
+                    finishGame();
+                }
+            });
+        }
+    }
+
+    // 游戏结束：展示得分 + 错题解析 + 正确标注答案
+    function finishGame() {
+        if (gameFinished) return;
+        gameFinished = true;
+        const finalScore = computeCurrentScore();
+        // 构建错题列表
+        let mistakesHtml = '';
+        let hasMistakes = false;
+        for (let i = 0; i < TOTAL_QS; i++) {
+            const userAns = userAnswers[i];
+            const correctAns = QUIZ_DATA[i].correct;
+            const isCorrect = (userAns === correctAns);
+            if (!isCorrect) {
+                hasMistakes = true;
+                const qText = QUIZ_DATA[i].text;
+                // 找出正确选项的完整文本
+                const correctOptionFull = QUIZ_DATA[i].options.find(opt => opt.startsWith(correctAns + '.'));
+                const correctAnswerText = correctOptionFull ? correctOptionFull : `${correctAns}. 未找到详细文本`;
+                const userSelectedText = userAns ? (QUIZ_DATA[i].options.find(opt => opt.startsWith(userAns + '.')) || `${userAns}. 未知`) : '未作答';
+                mistakesHtml += `
+                    <div class="mistake-item">
+                        <div class="mistake-question">❌ 第${i+1}题: ${qText.substring(0, 80)}${qText.length>80?'…':''}</div>
+                        <div class="mistake-detail">
+                            <strong>你的答案:</strong> ${userAns ? userAns + '. ' + (userSelectedText.substring(2) || '') : '未选择'}<br>
+                            <strong>正确答案:</strong> ${correctAns}. ${correctAnswerText.substring(2)}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        if (!hasMistakes) {
+            mistakesHtml = `<div style="padding: 24px; text-align:center; background:#e6f7e6; border-radius: 36px;">🎉 完美！所有题目都答对了，太厉害了！ 🎉</div>`;
+        }
+
+        const resultHtml = `
+            <div class="result-panel">
+                <div class="result-score">
+                    <div class="final-score">🏆 ${finalScore} / ${TOTAL_QS * POINTS_PER} 分</div>
+                    <div class="feedback">${finalScore === 100 ? '🌟 卓越！完全理解感谢信内容 🌟' : (finalScore >= 70 ? '👍 不错哟，再温习一下错题效果更好' : '📚 再读一遍原文，下次会更好')}</div>
+                </div>
+                <div style="font-weight:600; margin-bottom:12px; padding-left:6px;">📌 错题解析 & 正确答案</div>
+                <div class="mistakes-list">
+                    ${mistakesHtml}
+                </div>
+                <button class="retry-btn" id="restartQuiz">🔄 重新挑战 / 重做所有题目</button>
+            </div>
+        `;
+
+        quizBodyDiv.innerHTML = resultHtml;
+        updateHeaderMeta();  // 更新最终分数显示和进度条
+        // 绑定重做按钮
+        const restartBtn = document.getElementById('restartQuiz');
+        if (restartBtn) {
+            restartBtn.addEventListener('click', () => {
+                resetGame();
+            });
+        }
+    }
+
+    // 重置游戏全部状态
+    function resetGame() {
+        gameFinished = false;
+        currentIndex = 0;
+        userAnswers = new Array(TOTAL_QS).fill(null);
+        // 重新开始，重新渲染第一个题目
+        renderCurrentQuestion();
+        updateHeaderMeta();
+    }
+
+    // 初始化或者重绘
+    function initGame() {
+        gameFinished = false;
+        currentIndex = 0;
+        userAnswers = new Array(TOTAL_QS).fill(null);
+        renderCurrentQuestion();
+        updateHeaderMeta();
+    }
+
+    // 启动游戏
+    initGame();
+</script>
+</body>
+</html>
